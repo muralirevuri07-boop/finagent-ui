@@ -469,6 +469,54 @@ const AnalysePanel: React.FC<AnalysePanelProps> = ({ result, loading, agentStep,
     );
   }
 
+  // ── JURISDICTION DISCLAIMER ───────────────────────────────────────────────
+  const getDisclaimer = (mkt: string): { text: string; reg: string } => {
+    if (mkt === 'NSE' || mkt === 'BSE')
+      return {
+        reg: 'SEBI',
+        text: 'FinAgent Global is not registered with the Securities and Exchange Board of India (SEBI). This analysis is for informational purposes only and does not constitute SEBI-regulated investment advice. Consult a SEBI-registered investment advisor before making any investment decisions.',
+      };
+    if (mkt === 'US')
+      return {
+        reg: 'SEC',
+        text: 'FinAgent Global is not registered with the U.S. Securities and Exchange Commission (SEC). This is not investment advice under U.S. securities law. Consult a registered investment advisor (RIA) before acting on this information.',
+      };
+    if (mkt === 'LSE')
+      return {
+        reg: 'FCA',
+        text: 'FinAgent Global is not authorised or regulated by the Financial Conduct Authority (FCA). This is not financial advice under UK law. Please consult an FCA-authorised adviser before making investment decisions.',
+      };
+    if (mkt === 'Frankfurt')
+      return {
+        reg: 'BaFin',
+        text: 'FinAgent Global is not authorised by BaFin (Federal Financial Supervisory Authority). This analysis is for informational purposes only and does not constitute regulated financial advice under German or EU law.',
+      };
+    if (mkt === 'Tokyo')
+      return {
+        reg: 'FSA',
+        text: 'FinAgent Global is not registered with the Financial Services Agency of Japan (FSA). This analysis is for informational purposes only and is not regulated investment advice under Japanese financial law.',
+      };
+    if (mkt === 'HongKong')
+      return {
+        reg: 'SFC',
+        text: 'FinAgent Global is not licensed by the Securities and Futures Commission of Hong Kong (SFC). This is not regulated investment advice under Hong Kong law.',
+      };
+    if (mkt === 'Singapore')
+      return {
+        reg: 'MAS',
+        text: 'FinAgent Global is not licensed by the Monetary Authority of Singapore (MAS). This is not financial advice under Singapore law. Consult a MAS-licensed adviser before making investment decisions.',
+      };
+    if (mkt === 'Crypto')
+      return {
+        reg: 'NOTE',
+        text: 'Cryptocurrency assets are highly volatile and not regulated by traditional financial authorities in most jurisdictions. FinAgent Global provides this analysis for informational purposes only. This is not financial advice. Crypto investments can result in total loss of capital.',
+      };
+    return {
+      reg: 'NOTICE',
+      text: 'FinAgent Global is not a registered financial advisor in any jurisdiction. This analysis is for informational purposes only and does not constitute financial, investment, or trading advice. Always conduct your own research and consult a qualified professional.',
+    };
+  };
+
   // ── RESULT STATE ──────────────────────────────────────────────────────────
   const report    = result.report                 || {};
   const sentiment = result.sentiment              || {};
@@ -1076,6 +1124,44 @@ const AnalysePanel: React.FC<AnalysePanelProps> = ({ result, loading, agentStep,
         </div>
       </Panel>}
 
+      {/* ── JURISDICTION DISCLAIMER BANNER ──────────────────────────────────── */}
+      {(() => {
+        const mkt = result.market || fin.market_label || '';
+        const { reg, text } = getDisclaimer(mkt);
+        return (
+          <div style={{
+            background: 'rgba(255,170,0,0.06)',
+            border: '1px solid rgba(255,170,0,0.3)',
+            borderRadius: '10px',
+            padding: '0.8rem 1rem',
+            display: 'flex',
+            gap: '0.7rem',
+            alignItems: 'flex-start',
+          }}>
+            <span style={{ fontSize: '1rem', flexShrink: 0, marginTop: '1px' }}>⚖️</span>
+            <div>
+              <div style={{
+                fontFamily: "'Orbitron', monospace",
+                fontSize: '0.6rem',
+                color: '#ffaa00',
+                letterSpacing: '2px',
+                marginBottom: '0.3rem',
+              }}>
+                REGULATORY NOTICE · {reg}
+              </div>
+              <div style={{
+                fontFamily: "'Share Tech Mono', monospace",
+                fontSize: '0.7rem',
+                color: 'rgba(255,200,100,0.85)',
+                lineHeight: 1.6,
+              }}>
+                {text}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* EXPORT BUTTONS */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
 
@@ -1199,7 +1285,10 @@ const AnalysePanel: React.FC<AnalysePanelProps> = ({ result, loading, agentStep,
           y += 4;
           doc.setFontSize(7);
           doc.setTextColor(80, 80, 100);
-          doc.text('This report is generated by FinAgent Global AI system and is for informational purposes only. Not financial advice.', margin, y);
+          const disclaimerInfo = getDisclaimer(result.market || '');
+          const disclaimerFull = `REGULATORY NOTICE (${disclaimerInfo.reg}): ${disclaimerInfo.text}`;
+          const disclaimerLines = doc.splitTextToSize(disclaimerFull, col);
+          disclaimerLines.forEach((line: string) => { doc.text(line, margin, y); y += 4; });
 
           doc.save(`FinAgent_${ticker}_${new Date().toISOString().slice(0,10)}.pdf`);
         }}
@@ -1267,7 +1356,7 @@ const AnalysePanel: React.FC<AnalysePanelProps> = ({ result, loading, agentStep,
             '-'.repeat(40),
             ...(report.risks || []).map((r: string) => `• ${r}`),
             '',
-            'NOT FINANCIAL ADVICE — For informational purposes only',
+            `REGULATORY NOTICE (${getDisclaimer(result.market || '').reg}): ${getDisclaimer(result.market || '').text}`,
           ];
           const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
           const url = URL.createObjectURL(blob);
