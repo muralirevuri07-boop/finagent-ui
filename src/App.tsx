@@ -100,7 +100,7 @@ const App: React.FC = () => {
               onSetTicker={setTicker}
               onSetMarket={setMarket}
             />
-            <CopilotPanel ticker={ticker} market={market} />
+            <CopilotPanel ticker={ticker} market={market} result={result} />
             <PortfolioPanel />
           </div>
 

@@ -71,6 +71,7 @@ interface CopilotResponse {
 interface Props {
   ticker: string;
   market: string;
+  result?: any;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -267,13 +268,31 @@ const CitationValidationBadge: React.FC<{ passed: boolean; issues: string[] }> =
 
 const SUGGESTED_QUESTIONS = [
   'What is the revenue trend over the past 3 years?',
+  'Explain what is on my screen',
   'How are profit margins changing?',
   'What are the key risks mentioned in recent news?',
   'How far is the stock from its 52-week high?',
   'What do analysts say about the growth outlook?',
 ];
 
-const CopilotPanel: React.FC<Props> = ({ ticker, market }) => {
+// Only the values the user can see, and only if they belong to the selected ticker.
+const screenContext = (result: any, ticker: string, market: string): string => {
+  if (!result?.ticker || result.ticker.toUpperCase() !== ticker.toUpperCase() || result.market !== market) return '';
+  const f = result.financial_data || {};
+  const { price_history, ohlc, revenue_history, fcf_history, ...figures } = f;
+  const r = result.report || {};
+  return JSON.stringify({
+    recommendation: r.recommendation,
+    confidence: r.confidence,
+    signal: result.signal,
+    valuation: result.valuation,
+    sentiment: result.sentiment,
+    risks: r.risks,
+    figures,
+  }).slice(0, 4000);
+};
+
+const CopilotPanel: React.FC<Props> = ({ ticker, market, result }) => {
   const [question, setQuestion]     = useState('');
   const [loading, setLoading]       = useState(false);
   const [response, setResponse]     = useState<CopilotResponse | null>(null);
@@ -318,6 +337,7 @@ const CopilotPanel: React.FC<Props> = ({ ticker, market }) => {
           market,
           question: question.trim(),
           session_id: sessionId.current,
+          screen_context: screenContext(result, ticker, market),
         }),
       });
       if (!res.ok) throw new Error(`API error ${res.status}`);
